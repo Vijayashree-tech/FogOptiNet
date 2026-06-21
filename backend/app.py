@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 import numpy as np
 import joblib
@@ -10,8 +11,9 @@ from scheduler import (
 
 app = FastAPI()
 
-# Load model
-model = joblib.load("model.pkl")
+# Load model from models/model.pkl
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+model = joblib.load(os.path.join(BASE_DIR, "models", "model.pkl"))
 
 
 @app.post("/predict")
@@ -30,7 +32,7 @@ def predict(data: dict):
     # PREDICT TIER
     predicted_tier = model.predict(features)[0]
 
-    # FINAL FOG NODE (IMPORTANT FIX HERE)
+    # FINAL FOG NODE
     final_node = select_best_fog_node(predicted_tier, latency, cpu)
 
     # ENERGY

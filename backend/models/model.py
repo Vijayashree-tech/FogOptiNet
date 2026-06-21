@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import joblib
 from sklearn.ensemble import RandomForestClassifier
@@ -6,7 +7,11 @@ def train_model():
 
     print("Loading dataset...")
 
-    df = pd.read_csv("iot_resource_allocation_dataset.csv")
+    # Path to dataset inside models/dataset/
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    dataset_path = os.path.join(BASE_DIR, "dataset", "iot_resource_allocation_dataset.csv")
+
+    df = pd.read_csv(dataset_path)
 
     df.columns = df.columns.str.strip()
 
@@ -29,7 +34,9 @@ def train_model():
     model = RandomForestClassifier(n_estimators=100, random_state=42)
     model.fit(X, y)
 
-    joblib.dump(model, "model.pkl")
+    # Save model.pkl inside models/
+    model_path = os.path.join(BASE_DIR, "model.pkl")
+    joblib.dump(model, model_path)
 
     print("MODEL TRAINED SUCCESSFULLY ✅")
 
