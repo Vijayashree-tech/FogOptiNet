@@ -2,6 +2,7 @@ import os
 from fastapi import FastAPI
 import numpy as np
 import joblib
+from fastapi.middleware.cors import CORSMiddleware
 
 from scheduler import (
     select_best_fog_node,
@@ -10,6 +11,13 @@ from scheduler import (
 )
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
 
 # Load model from models/model.pkl
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
