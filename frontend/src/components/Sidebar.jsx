@@ -1,17 +1,22 @@
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 
-function Sidebar() {
+export default function Sidebar({ onLogout, onThemeToggle, theme }) {
   return (
     <div className="sidebar">
-      <h1>FogOptiNet</h1>
-
-      <Link to="/">Dashboard</Link>
-      <Link to="/predict">Resource Allocation</Link>
-      <Link to="/analytics">Analytics</Link>
-      <Link to="/nodes">Fog Nodes</Link>
-      <Link to="/about">About</Link>
+      <div className="sidebar-logo">FogOptiNet</div>
+      <nav>
+        <NavLink to="/" end>🏠 Dashboard</NavLink>
+        <NavLink to="/predict">⚡ Resource Allocation</NavLink>
+        <NavLink to="/analytics">📊 Analytics</NavLink>
+        <NavLink to="/nodes">🖥 Fog Nodes</NavLink>
+        <NavLink to="/about">ℹ️ About</NavLink>
+      </nav>
+      <div className="sidebar-bottom">
+        <button className="theme-toggle" onClick={onThemeToggle}>
+          {theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode"}
+        </button>
+        <button className="logout-btn" onClick={onLogout}>🚪 Logout</button>
+      </div>
     </div>
   );
 }
-
-export default Sidebar;
