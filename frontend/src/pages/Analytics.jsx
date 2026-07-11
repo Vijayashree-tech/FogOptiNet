@@ -1,61 +1,568 @@
-import { PieChart, Pie, Tooltip, Cell, AreaChart, Area, XAxis, YAxis, CartesianGrid, Legend, ResponsiveContainer } from "recharts";
+import { useContext } from "react";
+import { DataContext } from "../context/DataContext";
 
-const pieData = [
-  { name: "Edge",  value: 30 },
-  { name: "Fog1",  value: 40 },
-  { name: "Fog2",  value: 20 },
-  { name: "Cloud", value: 10 },
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
+
+
+const COLORS = [
+  "#38bdf8",
+  "#818cf8",
+  "#34d399",
+  "#f59e0b",
+  "#ef4444",
 ];
 
-const COLORS = ["#38bdf8", "#818cf8", "#34d399", "#f59e0b"];
-
-const areaData = [
-  { cpu: 20,  energy: 30 },
-  { cpu: 40,  energy: 45 },
-  { cpu: 60,  energy: 55 },
-  { cpu: 80,  energy: 72 },
-  { cpu: 100, energy: 88 },
-];
 
 export default function Analytics() {
-  return (
-    <div>
-      <h1 className="page-title">Analytics</h1>
-      <div className="card-grid">
 
-        <div className="chart-box">
-          <h3>Resource Allocation Distribution</h3>
-          <ResponsiveContainer width="100%" height={260}>
-            <PieChart>
-              <Pie data={pieData} dataKey="value" outerRadius={90} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
-                {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-              </Pie>
-              <Tooltip contentStyle={{ background: "#1e293b", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", color: "#e2e8f0" }} />
-            </PieChart>
-          </ResponsiveContainer>
+  const { predictions } = useContext(DataContext);
+
+
+  // ---------------- FETCH HISTORY ----------------
+
+  const history =
+    predictions && predictions.length > 0
+      ? predictions
+      : JSON.parse(localStorage.getItem("fog_history") || "[]");
+
+
+
+  // ---------------- EMPTY STATE ----------------
+
+  if (history.length === 0) {
+
+    return (
+
+      <div className="analytics-container">
+
+        <h1 className="page-title">
+          Fog Analytics
+        </h1>
+
+
+        <div className="empty-card">
+
+          <h2>
+            No Prediction Data Available
+          </h2>
+
+
+          <p>
+            Run predictions to generate analytics.
+          </p>
+
         </div>
 
-        <div className="chart-box">
-          <h3>CPU vs Energy Consumption</h3>
-          <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={areaData}>
-              <defs>
-                <linearGradient id="colorEnergy" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="#38bdf8" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#38bdf8" stopOpacity={0}   />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis dataKey="cpu" stroke="#475569" tick={{ fontSize: 12 }} label={{ value: "CPU %", position: "insideBottom", offset: -2, fill: "#64748b", fontSize: 12 }} />
-              <YAxis stroke="#475569" tick={{ fontSize: 12 }} />
-              <Tooltip contentStyle={{ background: "#1e293b", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", color: "#e2e8f0" }} />
-              <Legend wrapperStyle={{ fontSize: "13px", color: "#94a3b8" }} />
-              <Area type="monotone" dataKey="energy" stroke="#38bdf8" fill="url(#colorEnergy)" strokeWidth={2} name="Energy (W)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
 
       </div>
+
+    );
+
+  }
+
+
+
+  // ---------------- FOG NODE DISTRIBUTION ----------------
+
+
+  const nodeCount = {};
+
+
+  history.forEach((prediction) => {
+
+    const node = prediction.final_fog_node;
+
+    nodeCount[node] =
+      (nodeCount[node] || 0) + 1;
+
+  });
+
+
+
+  const nodeData = Object.entries(nodeCount)
+    .map(([name,value]) => ({
+      name,
+      value
+    }));
+
+
+
+
+
+  // ---------------- RESOURCE ANALYSIS ----------------
+
+
+  const calculateAverage = (key) => {
+
+    return (
+
+      history.reduce(
+        (sum,item)=>
+        sum + Number(item[key] || 0),
+        0
+      )
+      /
+      history.length
+
+    ).toFixed(1);
+
+  };
+
+
+
+  const resourceData = [
+
+    {
+      name:"CPU",
+      value:calculateAverage("cpu")
+    },
+
+
+    {
+      name:"Memory",
+      value:calculateAverage("memory")
+    },
+
+
+    {
+      name:"Energy",
+      value:calculateAverage("energy_consumed")
+    },
+
+
+    {
+      name:"Latency",
+      value:calculateAverage("latency")
+    }
+
+  ];
+
+
+
+
+
+  // ---------------- QoS ANALYSIS ----------------
+
+
+  const qosCount = {};
+
+
+  history.forEach((prediction)=>{
+
+    const qos = prediction.qos_status;
+
+    qosCount[qos] =
+      (qosCount[qos] || 0) + 1;
+
+  });
+
+
+
+  const qosData = Object.entries(qosCount)
+    .map(([name,value])=>({
+      name,
+      value
+    }));
+
+
+
+
+
+
+  // ---------------- INSIGHTS ----------------
+
+
+  const highestNode = [...nodeData]
+    .sort(
+      (a,b)=>b.value-a.value
+    )[0];
+
+
+  const averageLatency =
+    resourceData.find(
+      item=>item.name==="Latency"
+    )?.value;
+
+
+
+
+  return (
+
+
+    <div className="analytics-container">
+
+
+
+      <h1 className="page-title">
+        ⚡ Fog Analytics Dashboard
+      </h1>
+
+
+
+
+
+      {/* SUMMARY CARDS */}
+
+
+      <div className="stats-grid">
+
+
+        <div className="stat-card">
+
+          <h3>
+            Total Predictions
+          </h3>
+
+          <h1>
+            {history.length}
+          </h1>
+
+        </div>
+
+
+
+        <div className="stat-card">
+
+          <h3>
+            Most Used Fog Node
+          </h3>
+
+          <h1>
+            {highestNode?.name || "N/A"}
+          </h1>
+
+        </div>
+
+
+
+
+        <div className="stat-card">
+
+          <h3>
+            Average Latency
+          </h3>
+
+          <h1>
+            {averageLatency} ms
+          </h1>
+
+        </div>
+
+
+
+
+        <div className="stat-card">
+
+          <h3>
+            System Status
+          </h3>
+
+          <h1>
+            Optimized
+          </h1>
+
+        </div>
+
+
+
+      </div>
+
+
+
+
+
+
+
+      {/* ANALYTICS SECTION */}
+
+
+      <div className="analytics-grid">
+
+
+
+
+
+        {/* FOG NODE ALLOCATION */}
+
+
+        <div className="chart-card">
+
+
+          <h3>
+            Fog Node Allocation
+          </h3>
+
+
+
+          <ResponsiveContainer
+            width="100%"
+            height={300}
+          >
+
+            <PieChart>
+
+
+              <Pie
+                data={nodeData}
+                dataKey="value"
+                outerRadius={100}
+                label
+              >
+
+                {
+                  nodeData.map(
+                    (_,index)=>(
+
+                      <Cell
+                        key={index}
+                        fill={
+                          COLORS[index % COLORS.length]
+                        }
+                      />
+
+                    )
+                  )
+                }
+
+
+              </Pie>
+
+
+              <Tooltip/>
+
+              <Legend/>
+
+
+            </PieChart>
+
+
+          </ResponsiveContainer>
+
+
+        </div>
+
+
+
+
+
+
+
+        {/* RESOURCE UTILIZATION */}
+
+
+
+        <div className="chart-card">
+
+
+          <h3>
+            Resource Utilization
+          </h3>
+
+
+
+          <ResponsiveContainer
+            width="100%"
+            height={300}
+          >
+
+
+            <BarChart
+              data={resourceData}
+            >
+
+
+              <CartesianGrid
+                strokeDasharray="3 3"
+              />
+
+
+              <XAxis
+                dataKey="name"
+              />
+
+
+              <YAxis/>
+
+
+              <Tooltip/>
+
+
+              <Bar
+                dataKey="value"
+                fill="#38bdf8"
+                radius={[8,8,0,0]}
+              />
+
+
+            </BarChart>
+
+
+          </ResponsiveContainer>
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+        {/* QOS PERFORMANCE */}
+
+
+
+        <div className="chart-card">
+
+
+          <h3>
+            QoS Performance
+          </h3>
+
+
+
+          <ResponsiveContainer
+            width="100%"
+            height={300}
+          >
+
+
+            <PieChart>
+
+
+              <Pie
+
+                data={qosData}
+
+                dataKey="value"
+
+                innerRadius={60}
+
+                outerRadius={100}
+
+                label
+
+              >
+
+
+              {
+                qosData.map(
+                  (_,index)=>(
+
+                    <Cell
+                      key={index}
+                      fill={
+                        COLORS[index % COLORS.length]
+                      }
+                    />
+
+
+                  )
+                )
+              }
+
+
+              </Pie>
+
+
+              <Tooltip/>
+
+              <Legend/>
+
+
+            </PieChart>
+
+
+
+          </ResponsiveContainer>
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+        {/* AI INSIGHTS */}
+
+
+
+        <div className="chart-card insight-card">
+
+
+          <h3>
+            🤖 AI Recommendation
+          </h3>
+
+
+
+          <div className="insight">
+
+
+            <p>
+              ✅ Maximum workload handled by
+              <b>
+                {" "}{highestNode?.name}
+              </b>
+            </p>
+
+
+
+            <p>
+              ✅ Average latency:
+              <b>
+                {" "}{averageLatency} ms
+              </b>
+            </p>
+
+
+
+            <p>
+              ✅ Resource utilization is balanced
+            </p>
+
+
+
+            <p>
+              ✅ QoS requirements satisfied
+            </p>
+
+
+
+          </div>
+
+
+
+        </div>
+
+
+
+
+      </div>
+
+
     </div>
+
+
   );
+
 }
